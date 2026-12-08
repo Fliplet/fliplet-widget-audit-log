@@ -4,7 +4,8 @@
     @change="onDropdownChange(selectedRange)"
     name="dateRange"
     id="dateRange"
-    class="date-dropdown form-control">
+    class="date-dropdown form-control ds-select"
+    aria-label="Audit log date range">
     <option v-for="(range, index) in dateRanges" :key="index" :value="range.value">{{ range.label }}</option>
   </select>
 </template>

@@ -1,5 +1,5 @@
 <template>
-  <div class="audit-log">
+  <div class="audit-log audit-log-table-ui">
     <div :class="{ 'is-loading': isLoading }" v-show="isInitialized">
       <div class="alert alert-info">
         <p>

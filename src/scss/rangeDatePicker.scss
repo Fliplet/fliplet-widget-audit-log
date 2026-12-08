@@ -1,17 +1,23 @@
 .range-date-picker {
   display: flex;
   justify-content: flex-end;
-  border-radius: 2px;
-  margin-bottom: 10px;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+  margin-bottom: var(--space-16);
 
   .daterangepicker {
-    top: 35px;
+    top: 45px;
   }
 
   .reportrange-text.form-control {
     display: flex;
     align-items: center;
-    border: 1px solid rgba(51, 51, 51, 0.1);
+    height: 44px;
+    border: 1px solid var(--color-neutral-4);
+    border-radius: 8px;
+    color: var(--color-neutral-8);
+    background-color: var(--color-white);
+    font-size: 14px;
 
     span {
       padding: 0 10px;
@@ -33,5 +39,11 @@
 
   .disabled {
     opacity: 0.7;
+  }
+}
+
+@media (max-width: 700px) {
+  .range-date-picker {
+    justify-content: flex-start;
   }
 }

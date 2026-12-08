@@ -6,7 +6,9 @@
   "private": true,
   "scripts": {
     "watch": "gulp build && gulp watch",
-    "build": "gulp build"
+    "build": "gulp build",
+    "sync:design-system": "node scripts/sync-audit-log-design-system.cjs",
+    "check:design-system": "node scripts/sync-audit-log-design-system.cjs --check"
   },
   "dependencies": {
     "regenerator-runtime": "^0.13.2",

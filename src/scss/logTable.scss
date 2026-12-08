@@ -17,64 +17,172 @@
 .dataTable {
   width: 100%;
   margin-top: 20px;
-  margin-bottom: 50px;
-  box-sizing: border-box !important;
-  border-collapse: collapse !important;
+  margin-bottom: 32px;
+  box-sizing: border-box;
 
-  .btn-csv-export {
-    margin-bottom: -34px;
-    float: right;
-    position: relative;
-    text-transform: uppercase;
-    font-size: 12px;
-    font-weight: 700;
-    background-color: #eae9ec;
-    color: #787993;
-    cursor: pointer;
-    user-select: none;
-    border-radius: 100px;
-    padding: 10px 16px;
-    border-color: #eae9ec;
-    border: none;
-    outline: none;
-    line-height: inherit;
-    z-index: 1;
+  .audit-log-toolbar.ds-table-toolbar {
+    min-height: 57px;
+    margin: 0;
+    padding: var(--space-8) var(--space-12);
+    border-bottom: 1px solid var(--color-neutral-3);
 
-    &:hover {
-      background-color: #474974;
-      color: #fff;
-      border-color: transparent;
+    .btn-csv-export {
+      margin-left: auto;
     }
   }
 
   .dataTables_wrapper {
-    input,
-    select {
-      border: 1px solid rgba(0, 0, 0, 0.1);
-      border-radius: 2px;
-      font-size: 14px;
-      font-weight: normal;
-      height: 32px;
-      width: 250px;
-      background-color: transparent;
-      margin-bottom: 10px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+
+    .dataTables_length {
+      grid-column: 1 / -1;
+      float: none;
+      padding: var(--space-12) var(--space-16);
+      color: var(--color-neutral-7);
+      font-size: 13px;
     }
 
-    .dataTables_length select {
-      background-color: transparent;
-      border: 1px solid rgba(0, 0, 0, 0.1);
-      border-radius: 2px;
-      height: 34px;
-      margin: 0 10px;
+    .dataTables_length select.ds-select {
+      display: inline-block;
       width: auto;
+      height: 36px;
+      margin: 0 var(--space-8);
+      padding: 6px 32px 6px 10px;
+      font-size: 13px;
+    }
+
+    .dataTables_scroll {
+      grid-column: 1 / -1;
+      min-width: 0;
+    }
+
+    .dataTables_scrollBody {
+      border-bottom: 0;
+
+      &:focus-visible {
+        outline: 2px solid var(--color-primary-6);
+        outline-offset: -2px;
+      }
+    }
+
+    .dataTables_info {
+      grid-column: 1;
+      float: none;
+      padding: var(--space-16);
+      color: var(--color-neutral-7);
+      font-size: 13px;
+    }
+
+    .dataTables_paginate {
+      grid-column: 2;
+      float: none;
+      padding: var(--space-8) var(--space-12);
+      color: var(--color-neutral-7);
+      font-size: 13px;
+      text-align: right;
+
+      .paginate_button {
+        display: inline-block;
+        min-width: 32px;
+        margin: 0 2px;
+        padding: 6px 8px;
+        border: 1px solid transparent;
+        border-radius: 6px;
+        color: var(--color-neutral-7) !important;
+        background: none;
+        box-shadow: none;
+
+        &:hover:not(.disabled) {
+          border-color: var(--color-neutral-3);
+          color: var(--color-neutral-10) !important;
+          background: var(--color-neutral-1);
+        }
+
+        &:focus-visible {
+          outline: 2px solid var(--color-primary-6);
+          outline-offset: 2px;
+        }
+
+        &.current,
+        &.current:hover {
+          border-color: var(--color-primary-3);
+          color: var(--color-primary-6) !important;
+          background: var(--color-primary-1);
+        }
+
+        &.disabled,
+        &.disabled:hover {
+          border-color: transparent;
+          color: var(--color-neutral-6) !important;
+          background: none;
+        }
+      }
     }
 
     .dataTables_scroll .dataTables_scrollBody > table > thead > tr > th * {
       display: none;
     }
+
+    .dataTables_scrollBody table.dataTable.ds-table thead th::after {
+      display: none;
+    }
   }
 
-  .table-responsive {
+  table.dataTable.ds-table {
+    width: 100%;
+    margin: 0;
+    border-collapse: collapse;
+    border-bottom: 0;
+
+    thead th {
+      padding: var(--space-12) var(--space-16);
+      border-bottom: 1px solid var(--color-neutral-3);
+      text-transform: none;
+      letter-spacing: normal;
+    }
+
+    thead th.sorting,
+    thead th.sorting_asc,
+    thead th.sorting_desc {
+      position: relative;
+      padding-right: 32px;
+      background-image: none;
+      cursor: pointer;
+
+      &::after {
+        position: absolute;
+        top: var(--space-12);
+        right: var(--space-12);
+        color: var(--color-neutral-6);
+        content: "↕";
+        font-size: 15px;
+        line-height: 1;
+      }
+
+      &:hover {
+        background-color: var(--color-neutral-2);
+      }
+    }
+
+    thead th.sorting_asc::after {
+      color: var(--color-primary-6);
+      content: "↑";
+    }
+
+    thead th.sorting_desc::after {
+      color: var(--color-primary-6);
+      content: "↓";
+    }
+
+    tbody td {
+      padding: var(--space-12) var(--space-16);
+      border-bottom: 1px solid var(--color-neutral-2);
+    }
+  }
+
+  .audit-log-table {
     table-layout: fixed;
 
     .link {
@@ -82,11 +190,17 @@
     }
 
     .filter {
+      display: block;
+      box-sizing: border-box;
       width: 100%;
-      height: 25px;
-      margin-top: 5px;
+      min-width: 0;
+      height: 34px;
+      margin-top: var(--space-8);
+      margin-bottom: 0;
       font-size: 12px;
-      padding-left: 5px;
+      font-weight: 400;
+      letter-spacing: normal;
+      text-transform: none;
     }
 
     tr {
@@ -96,7 +210,7 @@
     td,
     th {
       word-wrap: break-word;
-      vertical-align: baseline !important;
+      vertical-align: top;
     }
 
     tbody tr {
@@ -197,6 +311,20 @@
           }
         }
       }
+    }
+  }
+}
+
+@media (max-width: 700px) {
+  .dataTable .dataTables_wrapper {
+    .dataTables_info,
+    .dataTables_paginate {
+      grid-column: 1 / -1;
+      text-align: left;
+    }
+
+    .dataTables_paginate {
+      padding-top: 0;
     }
   }
 }

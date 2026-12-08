@@ -1,15 +1,25 @@
 <template>
   <div class="dataTable">
-    <span v-if="this.tableData.data.length" class="btn btn-csv-export" @click="getCSV()">Export to CSV</span>
-    <!-- Inline width helps structure the column widths correctly -->
-    <table ref="table" class="data-table table-responsive d-print-inline" style="width:100%">
+    <div class="ds-table-container audit-log-table-frame">
+      <div class="ds-table-toolbar audit-log-toolbar">
+        <span class="ds-table-count">Audit log entries</span>
+        <button
+          v-if="tableData.data.length"
+          type="button"
+          class="ds-btn ds-btn-sm ds-btn-secondary btn-csv-export"
+          @click="getCSV()"
+        >Export to CSV</button>
+      </div>
+      <!-- Inline width helps DataTables structure the column widths correctly. -->
+      <table ref="table" class="data-table ds-table audit-log-table d-print-inline" style="width:100%">
       <thead>
         <tr>
           <th v-for="(col, colIndex) in columns" :key="colIndex">
-            {{ col.name }}
+            <span class="audit-log-column-label">{{ col.name }}</span>
             <select
-              class="filter"
+              class="filter ds-select"
               v-if="col.name === 'Category'"
+              :aria-label="`Filter ${col.name}`"
               @change="onChange($event, colIndex)">
               <option v-for="type in userTypes" :key="type.value" :value="type.value">{{ type.label }}</option>
             </select>
@@ -19,12 +29,14 @@
               @input="onChange($event, colIndex)"
               @keydown="onKeydown($event)"
               type="text"
-              class="filter"
+              class="filter ds-input"
+              :aria-label="`Filter ${col.name}`"
               />
           </th>
         </tr>
       </thead>
-    </table>
+      </table>
+    </div>
   </div>
 </template>
 
@@ -247,6 +259,13 @@ export default {
           });
         }
       });
+
+      $(this.$refs.table).closest('.dataTables_wrapper')
+        .find('.dataTables_length select').addClass('ds-select');
+
+      $(this.$refs.table).closest('.dataTables_wrapper')
+        .find('.dataTables_scrollBody')
+        .attr({ role: 'region', 'aria-label': 'Audit log table', tabindex: '0' });
 
       // Pre-fill filter inputs from widget data
       // Use setTimeout to allow DataTables to finish DOM setup (including scrollX header cloning)

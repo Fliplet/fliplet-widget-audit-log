@@ -58,45 +58,50 @@ export const columns = [
     name: 'Date',
     prop: 'createdAt',
     type: 'date',
-    width: 130
+    width: 175
   },
   {
     name: 'Category',
     prop: 'user.type',
     searchable: true,
-    width: 130,
+    width: 160,
     orderable: false
   },
   {
     name: 'Log type',
     prop: 'type',
     format: 'code',
-    searchable: true
+    searchable: true,
+    width: 190
   },
   {
     name: 'Project',
     prop: 'app.name',
     sortProp: 'app.name',
-    searchable: true
+    searchable: true,
+    width: 150
   },
   {
     name: 'User',
     prop: 'user.email',
     sortProp: 'user.email',
-    searchable: true
+    searchable: true,
+    width: 190
   },
   {
     name: 'Session ID',
     prop: 'sessionId',
     format: 'code',
-    searchable: true
+    searchable: true,
+    width: 180
   },
   {
     name: 'Data',
     prop: 'dataString',
     type: 'data',
     format: 'code',
-    searchable: true
+    searchable: true,
+    width: 320
   }
 ];
 
