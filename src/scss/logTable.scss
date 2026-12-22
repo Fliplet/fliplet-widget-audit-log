@@ -21,10 +21,35 @@
   box-sizing: border-box !important;
   border-collapse: collapse !important;
 
-  .btn-csv-export {
-    margin-bottom: -34px;
-    float: right;
+  .csv-export {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    // Sits on the same line as the "Show entries" dropdown
+    margin: 0 0 -34px 200px;
+    min-height: 34px;
     position: relative;
+    z-index: 1;
+  }
+
+  .csv-export-status {
+    font-size: 14px;
+    color: #474974;
+    font-variant-numeric: tabular-nums;
+
+    .fa {
+      margin-right: 6px;
+    }
+
+    .alert {
+      margin: 0;
+      padding: 7px 12px;
+    }
+  }
+
+  .btn-csv-export {
+    flex: none;
     text-transform: uppercase;
     font-size: 12px;
     font-weight: 700;
@@ -38,12 +63,18 @@
     border: none;
     outline: none;
     line-height: inherit;
-    z-index: 1;
 
     &:hover {
       background-color: #474974;
       color: #fff;
       border-color: transparent;
+    }
+
+    &:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+      background-color: #eae9ec;
+      color: #787993;
     }
   }
 

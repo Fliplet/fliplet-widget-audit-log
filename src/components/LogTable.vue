@@ -1,6 +1,15 @@
 <template>
   <div class="dataTable">
-    <span v-if="this.tableData.data.length" class="btn btn-csv-export" @click="getCSV()">Export to CSV</span>
+    <div class="csv-export">
+      <div class="csv-export-status" role="status">
+        <template v-if="csvExport.isRunning">
+          <i class="fa fa-spinner fa-spin" aria-hidden="true"></i>Exporting {{ formatNumber(csvExport.count) }} of {{ formatNumber(Math.max(csvExport.count, csvExport.total)) }} rows… Keep this page open.
+        </template>
+        <div v-else-if="csvExport.hasError" class="alert alert-danger" role="alert">The export stopped before it finished, so no file was downloaded. Please try again.</div>
+        <div v-else-if="csvExport.isTooLarge" class="alert alert-info">This file has {{ formatNumber(csvExport.count) }} rows, which is too many for Excel and most other spreadsheet apps. The CSV file is complete.</div>
+      </div>
+      <button v-if="tableData.data.length || csvExport.isRunning" type="button" class="btn btn-csv-export" :disabled="csvExport.isRunning" @click="getCSV()">Export to CSV</button>
+    </div>
     <!-- Inline width helps structure the column widths correctly -->
     <table ref="table" class="data-table table-responsive d-print-inline" style="width:100%">
       <thead>
@@ -37,6 +46,7 @@ import bus from '../libs/bus';
 import { trackEvent } from '../libs/tracking';
 import sampleData from '../config/sample-data';
 import { columns, columnDefs, userTypes } from '../config/log-table';
+import { exportCSV, isTooLargeForSpreadsheets } from '../libs/export-csv';
 import { getUserTypeQuery, clampJSONData, toggleClamping, inspectData } from '../libs/logs';
 
 export default {
@@ -49,6 +59,13 @@ export default {
       tableData: {
         data: [],
         count: 0
+      },
+      csvExport: {
+        isRunning: false,
+        hasError: false,
+        isTooLarge: false,
+        count: 0,
+        total: 0
       },
       userTypes,
       columns,
@@ -311,45 +328,66 @@ export default {
         fields: this.getFields()
       }));
     },
-    getCSV() {
-      let orgName;
+    formatNumber(number) {
+      return number.toLocaleString('en-US');
+    },
+    getCSVFileName(query) {
+      const startDate = moment(query.startDate).format('YYYY-MM-DD');
+      const endDate = moment(query.endDate).format('YYYY-MM-DD');
 
-      setUIIsLoading(true);
-      setUIError();
+      if (getAppId()) {
+        return Promise.resolve(`audit-log-${Fliplet.Utils.kebabCase(getAppName().trim())}-${startDate}-${endDate}.csv`);
+      }
+
+      return Fliplet.Organizations.get().then((organizations) => {
+        const organization = Fliplet.Utils.find(organizations, { id: getOrganizationId() });
+
+        return `audit-log-${Fliplet.Utils.kebabCase(organization.name.trim())}-${startDate}-${endDate}.csv`;
+      });
+    },
+    getCSV() {
+      if (this.csvExport.isRunning) {
+        return Promise.resolve();
+      }
+
+      // The table stays usable during the export, so keep the filters it started with
+      const query = Object.assign({}, this.query, {
+        fields: this.getFields('csv'),
+        // Exports are always in date order, newest first unless the table is oldest first
+        sort: 'createdAt',
+        order: this.query.sort === 'createdAt' ? this.query.order : 'DESC'
+      });
+
+      this.csvExport = {
+        isRunning: true,
+        hasError: false,
+        isTooLarge: false,
+        count: 0,
+        total: this.tableData.recordsTotal || 0
+      };
 
       // Track event
       trackEvent({
         action: 'export_csv'
       });
 
-      return Fliplet.Organizations.get().then((organizations) => {
-        const organization = Fliplet.Utils.find(organizations, { id: getOrganizationId() });
-
-        orgName = organization && organization.name;
-
-        return getLogs(Object.assign({}, this.query, {
-          format: 'csv',
-          fields: this.getFields('csv'),
-          limit: 100000,
-          offset: 0
-        }));
-      }).then(data => {
-        const startDate = moment(this.query.startDate).format('YYYY-MM-DD');
-        const endDate = moment(this.query.endDate).format('YYYY-MM-DD');
-        const fileName = getAppId()
-          ? `audit-log-${Fliplet.Utils.kebabCase(getAppName().trim())}-${startDate}-${endDate}.csv`
-          : `audit-log-${Fliplet.Utils.kebabCase(orgName.trim())}-${startDate}-${endDate}.csv`;
-
-        setUIIsLoading(false);
-
-        return Fliplet.Media.Files.Storage.saveAs({
-          data,
-          fileName,
-          mimeType: 'text/csv'
+      return this.getCSVFileName(query).then((fileName) => {
+        return exportCSV(query, (count) => {
+          this.csvExport.count = count;
+        }).then(({ data, count }) => {
+          return Fliplet.Media.Files.Storage.saveAs({
+            data,
+            fileName,
+            mimeType: 'text/csv'
+          }).then(() => {
+            this.csvExport.isTooLarge = isTooLargeForSpreadsheets(count);
+          });
         });
-      }).catch(error => {
-        setUIIsLoading(false);
-        setUIError(error);
+      }).catch((error) => {
+        console.error('Could not export audit logs', error);
+        this.csvExport.hasError = true;
+      }).then(() => {
+        this.csvExport.isRunning = false;
       });
     },
     prepareTableData(response) {
@@ -422,6 +460,9 @@ export default {
   },
   mounted() {
     this.initTable();
+  },
+  updated() {
+    Fliplet.Widget.autosize();
   }
 };
 </script>
