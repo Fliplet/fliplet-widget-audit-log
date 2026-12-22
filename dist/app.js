@@ -18466,7 +18466,9 @@ __webpack_require__.r(__webpack_exports__);
         return Promise.resolve("audit-log-".concat(Fliplet.Utils.kebabCase(Object(_store__WEBPACK_IMPORTED_MODULE_0__["getAppName"])().trim()), "-").concat(startDate, "-").concat(endDate, ".csv"));
       }
 
-      return Fliplet.Organizations.get().then(function (organizations) {
+      return Object(_libs_export_csv__WEBPACK_IMPORTED_MODULE_6__["withRetries"])(function () {
+        return Fliplet.Organizations.get();
+      }).then(function (organizations) {
         var organization = Fliplet.Utils.find(organizations, {
           id: Object(_store__WEBPACK_IMPORTED_MODULE_0__["getOrganizationId"])()
         });
@@ -19319,6 +19321,7 @@ module.exports = _typeof, module.exports.__esModule = true, module.exports["defa
 
 "use strict";
 __webpack_require__.r(__webpack_exports__);
+/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "withRetries", function() { return withRetries; });
 /* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "exportCSV", function() { return exportCSV; });
 /* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "isTooLargeForSpreadsheets", function() { return isTooLargeForSpreadsheets; });
 /* harmony import */ var _services_logs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(495);
@@ -19326,26 +19329,59 @@ __webpack_require__.r(__webpack_exports__);
 
 var BATCH_SIZE = 20000;
 var MAX_ATTEMPTS = 3;
-var RETRY_DELAY = 2000; // Most rows Excel and LibreOffice can show in one sheet, header included
+var RETRY_DELAY = 2000; // The API allows about 60 organization requests a minute per user, shared with the
+// table and other Studio screens, so leave some of them unused
+
+var MIN_BATCH_INTERVAL = 1500; // The limit clears within a minute. The device's clock can be wrong, hence the bounds.
+
+var MAX_LIMIT_WAITS = 15;
+var MIN_LIMIT_WAIT = 5000;
+var MAX_LIMIT_WAIT = 60000; // Most rows Excel and LibreOffice can show in one sheet, header included
 
 var MAX_SPREADSHEET_ROWS = 1048576;
 
-function isRetryable(error) {
-  var status = error && error.status;
-  return !status || status === 429 || status >= 500;
+function wait(delay) {
+  return new Promise(function (resolve) {
+    return setTimeout(resolve, delay);
+  });
 }
 
-function getBatch(query) {
+function isRetryable(error) {
+  var status = error && error.status;
+  return !status || status >= 500;
+}
+
+function getLimitWait(error) {
+  var nextDate = Fliplet.Utils.get(error, 'responseJSON.nextValidRequestDate');
+  var delay = nextDate ? new Date(nextDate).getTime() - Date.now() : 0;
+  return Math.min(Math.max(delay || 0, MIN_LIMIT_WAIT), MAX_LIMIT_WAIT);
+}
+/**
+ * Run a request again when it fails for a reason that can pass
+ * @param {Function} request - Makes the request, and returns its promise
+ * @param {Number} [attempt] - Attempts made, this one included
+ * @param {Number} [limitWaits] - Times the API has asked to slow down
+ * @returns {Promise} Response of the first request that worked
+ */
+
+
+function withRetries(request) {
   var attempt = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : 1;
-  return Object(_services_logs__WEBPACK_IMPORTED_MODULE_0__["getLogs"])(query)["catch"](function (error) {
+  var limitWaits = arguments.length > 2 && arguments[2] !== undefined ? arguments[2] : 0;
+  return request()["catch"](function (error) {
+    // Being asked to slow down is not a failed attempt
+    if (error && error.status === 429 && limitWaits < MAX_LIMIT_WAITS) {
+      return wait(getLimitWait(error)).then(function () {
+        return withRetries(request, attempt, limitWaits + 1);
+      });
+    }
+
     if (attempt >= MAX_ATTEMPTS || !isRetryable(error)) {
       return Promise.reject(error);
     }
 
-    return new Promise(function (resolve) {
-      return setTimeout(resolve, RETRY_DELAY * attempt);
-    }).then(function () {
-      return getBatch(query, attempt + 1);
+    return wait(RETRY_DELAY * attempt).then(function () {
+      return withRetries(request, attempt + 1, limitWaits);
     });
   });
 }
@@ -19356,19 +19392,21 @@ function getBatch(query) {
  * @returns {Promise<Object>} CSV file as a Blob, and its number of rows
  */
 
-
 function exportCSV(query, onProgress) {
   // One Blob per batch lets the browser move the data out of memory
   var parts = [];
   var count = 0;
 
   var next = function next(cursor) {
-    return getBatch(Object.assign({}, query, {
-      format: 'csv',
-      limit: BATCH_SIZE,
-      offset: 0,
-      cursor: cursor
-    })).then(function (batch) {
+    var startedAt = Date.now();
+    return withRetries(function () {
+      return Object(_services_logs__WEBPACK_IMPORTED_MODULE_0__["getLogs"])(Object.assign({}, query, {
+        format: 'csv',
+        limit: BATCH_SIZE,
+        offset: 0,
+        cursor: cursor
+      }));
+    }).then(function (batch) {
       if (!batch || typeof batch.csv !== 'string') {
         return Promise.reject('Unexpected response while exporting logs');
       }
@@ -19379,7 +19417,9 @@ function exportCSV(query, onProgress) {
 
       count += batch.count;
       onProgress(count);
-      return batch.nextCursor && next(batch.nextCursor);
+      return batch.nextCursor && wait(Math.max(startedAt + MIN_BATCH_INTERVAL - Date.now(), 0)).then(function () {
+        return next(batch.nextCursor);
+      });
     });
   };
 

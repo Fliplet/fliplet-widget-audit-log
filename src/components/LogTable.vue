@@ -46,7 +46,7 @@ import bus from '../libs/bus';
 import { trackEvent } from '../libs/tracking';
 import sampleData from '../config/sample-data';
 import { columns, columnDefs, userTypes } from '../config/log-table';
-import { exportCSV, isTooLargeForSpreadsheets } from '../libs/export-csv';
+import { exportCSV, isTooLargeForSpreadsheets, withRetries } from '../libs/export-csv';
 import { getUserTypeQuery, clampJSONData, toggleClamping, inspectData } from '../libs/logs';
 
 export default {
@@ -339,7 +339,7 @@ export default {
         return Promise.resolve(`audit-log-${Fliplet.Utils.kebabCase(getAppName().trim())}-${startDate}-${endDate}.csv`);
       }
 
-      return Fliplet.Organizations.get().then((organizations) => {
+      return withRetries(() => Fliplet.Organizations.get()).then((organizations) => {
         const organization = Fliplet.Utils.find(organizations, { id: getOrganizationId() });
 
         return `audit-log-${Fliplet.Utils.kebabCase(organization.name.trim())}-${startDate}-${endDate}.csv`;
