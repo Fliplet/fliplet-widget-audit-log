@@ -71,10 +71,30 @@ body.development {
   box-sizing: border-box !important;
   border-collapse: collapse !important;
 }
-.dataTable .btn-csv-export {
-  margin-bottom: -34px;
-  float: right;
+.dataTable .csv-export {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 -34px 200px;
+  min-height: 34px;
   position: relative;
+  z-index: 1;
+}
+.dataTable .csv-export-status {
+  font-size: 14px;
+  color: #474974;
+  font-variant-numeric: tabular-nums;
+}
+.dataTable .csv-export-status .fa {
+  margin-right: 6px;
+}
+.dataTable .csv-export-status .alert {
+  margin: 0;
+  padding: 7px 12px;
+}
+.dataTable .btn-csv-export {
+  flex: none;
   text-transform: uppercase;
   font-size: 12px;
   font-weight: 700;
@@ -88,12 +108,17 @@ body.development {
   border: none;
   outline: none;
   line-height: inherit;
-  z-index: 1;
 }
 .dataTable .btn-csv-export:hover {
   background-color: #474974;
   color: #fff;
   border-color: transparent;
+}
+.dataTable .btn-csv-export:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  background-color: #eae9ec;
+  color: #787993;
 }
 .dataTable .dataTables_wrapper input,
 .dataTable .dataTables_wrapper select {
