@@ -57,6 +57,29 @@ export function withRetries(request, attempt = 1, limitWaits = 0) {
 }
 
 /**
+ * Check a batch before any of it goes into the file
+ * @param {Object} batch - Response of the API
+ * @param {String} cursor - Cursor the batch was requested with
+ * @returns {String|undefined} What is wrong with the batch, if anything
+ */
+function getBatchError(batch, cursor) {
+  if (!batch || typeof batch.csv !== 'string') {
+    return 'Unexpected response while exporting logs';
+  }
+
+  if (!Number.isInteger(batch.count) || batch.count < 0) {
+    return 'Unexpected number of rows while exporting logs';
+  }
+
+  // The API sends null after the last batch. Anything else that cannot continue
+  // the export would end it early, or repeat the same batch forever.
+  if (batch.nextCursor !== null
+    && (typeof batch.nextCursor !== 'string' || !batch.nextCursor || batch.nextCursor === cursor)) {
+    return 'Unexpected cursor while exporting logs';
+  }
+}
+
+/**
  * Get every log that matches a query as one CSV file
  * @param {Object} query - Query for JS API, sorted by date
  * @param {Function} onProgress - Called with the number of rows received so far
@@ -76,8 +99,10 @@ export function exportCSV(query, onProgress) {
       offset: 0,
       cursor
     }))).then((batch) => {
-      if (!batch || typeof batch.csv !== 'string') {
-        return Promise.reject('Unexpected response while exporting logs');
+      const error = getBatchError(batch, cursor);
+
+      if (error) {
+        return Promise.reject(error);
       }
 
       if (batch.csv) {
@@ -87,7 +112,11 @@ export function exportCSV(query, onProgress) {
       count += batch.count;
       onProgress(count);
 
-      return batch.nextCursor && wait(Math.max(startedAt + MIN_BATCH_INTERVAL - Date.now(), 0))
+      if (batch.nextCursor === null) {
+        return;
+      }
+
+      return wait(Math.max(startedAt + MIN_BATCH_INTERVAL - Date.now(), 0))
         .then(() => next(batch.nextCursor));
     });
   };
